@@ -12,16 +12,19 @@ function formatCell(v: unknown): string {
 }
 
 export function ResultTable({ result }: { result: QueryResultPayload | null }) {
-  if (!result || result.fields.length === 0) {
-    return null;
+  if (!result) {
+    return <p className="text-sm text-muted-foreground">No query yet.</p>;
+  }
+  if (result.fields.length === 0 || result.rows.length === 0) {
+    return <p className="text-sm text-muted-foreground">No rows yet.</p>;
   }
   return (
-    <div className="mt-2">
+    <div className="overflow-auto rounded-md border border-border">
       <Table>
         <TableHeader>
-          <TableRow>
+          <TableRow className="hover:bg-transparent">
             {result.fields.map((f) => (
-              <TableHead key={f.name} className="whitespace-nowrap">
+              <TableHead key={f.name} className="h-8 whitespace-nowrap bg-muted/40 text-xs">
                 {f.name}
               </TableHead>
             ))}
@@ -31,7 +34,7 @@ export function ResultTable({ result }: { result: QueryResultPayload | null }) {
           {result.rows.map((row, i) => (
             <TableRow key={i}>
               {result.fields.map((f) => (
-                <TableCell key={f.name} className="max-w-[240px] truncate font-mono text-xs align-top">
+                <TableCell key={f.name} className="max-w-[280px] truncate py-1.5 font-mono text-xs align-top">
                   {formatCell(row[f.name])}
                 </TableCell>
               ))}
