@@ -157,6 +157,10 @@ data class SessionConfig(
 data class AnalyticsConfig(
     @ConfigAlias("OPENRUNE_ONLINE_SAMPLE_INTERVAL_SEC")
     val onlineSampleIntervalSeconds: Int = 3600,
+    @ConfigAlias("OPENRUNE_ANALYTICS_INGEST_ENABLED")
+    val ingestEnabled: Boolean = true,
+    @ConfigAlias("OPENRUNE_ANALYTICS_ROLLUP_INTERVAL_SEC")
+    val rollupIntervalSeconds: Int = 60,
 )
 
 data class JavConfigSettings(

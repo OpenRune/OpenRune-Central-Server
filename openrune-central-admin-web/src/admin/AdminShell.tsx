@@ -1,18 +1,20 @@
 import { useState } from "react";
 import type { BridgeDb } from "../bridge/BridgeDb";
 import { AccountsTab } from "./AccountsTab";
+import { AnalyticsTab } from "./AnalyticsTab";
 import { RealmsTab } from "./RealmsTab";
 import { WorldsTab } from "./WorldsTab";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-export type AdminSectionId = "realms" | "worlds" | "accounts";
+export type AdminSectionId = "realms" | "worlds" | "accounts" | "analytics";
 
 const nav: { id: AdminSectionId; label: string }[] = [
   { id: "realms", label: "Realms" },
   { id: "worlds", label: "Worlds" },
   { id: "accounts", label: "Accounts" },
+  { id: "analytics", label: "Analytics" },
 ];
 
 export function AdminShell({ db, status }: { db: BridgeDb; status: string }) {
@@ -43,6 +45,7 @@ export function AdminShell({ db, status }: { db: BridgeDb; status: string }) {
             {section === "realms" && <RealmsTab db={db} />}
             {section === "worlds" && <WorldsTab db={db} />}
             {section === "accounts" && <AccountsTab db={db} />}
+            {section === "analytics" && <AnalyticsTab db={db} />}
           </div>
         </div>
       </CardContent>

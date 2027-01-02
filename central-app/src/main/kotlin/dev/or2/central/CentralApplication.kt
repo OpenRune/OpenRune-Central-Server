@@ -3,7 +3,11 @@ package dev.or2.central
 import com.zaxxer.hikari.HikariDataSource
 import dev.or2.central.account.AccountNameAuthPolicy
 import dev.or2.central.account.BadWordIndex
+import dev.or2.central.analytics.AnalyticsEventProcessor
+import dev.or2.central.analytics.AnalyticsIngestService
 import dev.or2.central.analytics.OnlineSampler
+import dev.or2.central.analytics.ProvenanceProcessor
+import dev.or2.central.analytics.analyticsHttpRoutes
 import dev.or2.central.auth.PasswordAuthConfig
 import dev.or2.central.auth.PasswordHasher
 import dev.or2.central.config.CentralConfig
@@ -102,6 +106,12 @@ object CentralApplication {
 
         application.routing {
             centralHttpRoutes(worldListCache, javConfigCache)
+            analyticsHttpRoutes(
+                worldRepository = koin.get(),
+                worldKeyVerifier = koin.get(),
+                ingestService = koin.get(),
+                ingestEnabled = config.analytics.ingestEnabled,
+            )
         }
 
         val shutdownOnce = AtomicBoolean(false)
@@ -129,6 +139,13 @@ object CentralApplication {
                 { runCatching { koin.get<OnlineSampler>().sampleNow() } },
                 sampleSec,
                 sampleSec,
+                TimeUnit.SECONDS,
+            )
+            val rollupSec = config.analytics.rollupIntervalSeconds.toLong().coerceAtLeast(15)
+            scheduler.scheduleAtFixedRate(
+                { runCatching { koin.get<AnalyticsEventProcessor>().processUnprocessed() } },
+                rollupSec,
+                rollupSec,
                 TimeUnit.SECONDS,
             )
             scheduler.scheduleAtFixedRate(
@@ -288,6 +305,9 @@ object CentralApplication {
                 )
             }
             single { OnlineSampler(get(), get()) }
+            single { ProvenanceProcessor() }
+            single { AnalyticsEventProcessor(get(), get()) }
+            single { AnalyticsIngestService(get(), get()) }
             single {
                 Executors.newSingleThreadScheduledExecutor {
                     Thread(it, "central-scheduler").apply { isDaemon = true }

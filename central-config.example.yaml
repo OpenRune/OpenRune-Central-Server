@@ -35,6 +35,8 @@ openrune:
 
   analytics:
     onlineSampleIntervalSeconds: 3600
+    ingestEnabled: true
+    rollupIntervalSeconds: 60
 
   javConfig:
     revision: 238
