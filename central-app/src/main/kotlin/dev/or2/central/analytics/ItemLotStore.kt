@@ -43,10 +43,19 @@ class ItemLotStore {
         }
     }
 
-    fun seed(conn: Connection, characterId: Int?, occurredAt: Long, payload: JsonObject) {
+    fun seed(
+        conn: Connection,
+        characterId: Int?,
+        worldType: String,
+        occurredAt: Long,
+        payload: JsonObject,
+    ) {
         if (characterId == null) return
-        conn.prepareStatement("SELECT 1 FROM analytics_character_seeded WHERE character_id = ?").use { ps ->
+        conn.prepareStatement(
+            "SELECT 1 FROM analytics_character_seeded WHERE character_id = ? AND world_type = ?",
+        ).use { ps ->
             ps.setInt(1, characterId)
+            ps.setString(2, worldType)
             ps.executeQuery().use { rs ->
                 if (rs.next()) return
             }
@@ -55,10 +64,14 @@ class ItemLotStore {
         for ((containerName, items) in containers) {
             val counts = items as? JsonObject ?: continue
             val container =
-                if (containerName.startsWith("virt:") || containerName.startsWith("inv:")) {
+                if (
+                    containerName.startsWith("virt:") ||
+                        containerName.startsWith("inv:") ||
+                        containerName.startsWith("ground:")
+                ) {
                     containerName
                 } else {
-                    "inv:$characterId:$containerName"
+                    "inv:$worldType:$characterId:$containerName"
                 }
             for ((itemKey, qtyElement) in counts) {
                 val itemId = itemKey.toIntOrNull() ?: continue
@@ -67,8 +80,11 @@ class ItemLotStore {
                 create(conn, container, itemId, quantity, "SNAPSHOT", characterId, occurredAt, null, null, null)
             }
         }
-        conn.prepareStatement("INSERT INTO analytics_character_seeded (character_id) VALUES (?) ON CONFLICT DO NOTHING").use { ps ->
+        conn.prepareStatement(
+            "INSERT INTO analytics_character_seeded (character_id, world_type) VALUES (?, ?) ON CONFLICT DO NOTHING",
+        ).use { ps ->
             ps.setInt(1, characterId)
+            ps.setString(2, worldType)
             ps.executeUpdate()
         }
     }

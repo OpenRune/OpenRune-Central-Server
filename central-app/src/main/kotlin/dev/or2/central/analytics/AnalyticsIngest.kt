@@ -33,8 +33,9 @@ class AnalyticsIngest(
                 for (element in events) {
                     val event = element.jsonObject
                     val sequence = event.long("sequence") ?: continue
-                    insertEvent(conn, worldId, event)
-                    applyDerived(conn, event)
+                    if (insertEvent(conn, worldId, event)) {
+                        applyDerived(conn, event)
+                    }
                     if (sequence > acked) acked = sequence
                 }
                 conn.commit()
@@ -48,7 +49,7 @@ class AnalyticsIngest(
         return acked
     }
 
-    private fun insertEvent(conn: Connection, worldId: Int, event: JsonObject) {
+    private fun insertEvent(conn: Connection, worldId: Int, event: JsonObject): Boolean {
         val payload = event["payload"]?.toString() ?: "{}"
         val payloadObj = event["payload"] as? JsonObject
         conn.prepareStatement(INSERT_EVENT).use { ps ->
@@ -68,7 +69,7 @@ class AnalyticsIngest(
             ps.setString(14, payloadObj?.string("stat"))
             setInt(ps, 15, payloadObj?.int("xp"))
             ps.setString(16, payload)
-            ps.executeUpdate()
+            return ps.executeUpdate() > 0
         }
     }
 
@@ -95,7 +96,14 @@ class AnalyticsIngest(
                 )
             "ITEM_DELTA", "ITEM_MOVE", "ITEM_TRANSFORM", "GROUND_SPAWN", "GROUND_DESPAWN" ->
                 lots.apply(conn, type, characterId, occurredAt, payload)
-            "INVENTORY_SNAPSHOT" -> lots.seed(conn, characterId, occurredAt, payload)
+            "INVENTORY_SNAPSHOT" ->
+                lots.seed(
+                    conn,
+                    characterId,
+                    event.string("worldType") ?: "main",
+                    occurredAt,
+                    payload,
+                )
             "ITEM_COST_CATALOG" -> storeItemCosts(conn, payload)
         }
     }
