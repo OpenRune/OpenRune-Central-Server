@@ -18,8 +18,8 @@ type ConnForm = {
 
 const defaultForm = (): ConnForm => ({
   host: "127.0.0.1",
-  port: "5432",
-  database: "openrune_central",
+  port: "52787",
+  database: "postgres",
   user: "postgres",
   password: "",
   ssl: false,
@@ -97,7 +97,7 @@ export function App() {
     try {
       await d.connectPg({
         host: form.host.trim(),
-        port: Number(form.port) || 5432,
+        port: Number(form.port) || 52787,
         database: form.database.trim(),
         user: form.user.trim(),
         password: form.password,
@@ -113,11 +113,38 @@ export function App() {
     }
   }, [form]);
 
-  return (
-    <div className="mx-auto min-h-screen max-w-[1400px] p-6 md:p-8">
+  if (step === "admin" && db) {
+    return (
+      <div className="flex h-full flex-col">
+        <AdminShell db={db} status={status} />
+        {lastError && (
+          <div className="border-t border-destructive/40 bg-destructive/10 px-4 py-2 font-mono text-xs text-destructive">
+            {lastError}
+          </div>
+        )}
+      </div>
+    );
+  }
 
-      {step === "credentials" && (
-        <Card>
+  return (
+    <div className="flex h-full flex-col">
+      <header className="top-nav">
+        <div className="flex items-center gap-2">
+          <div className="grid h-8 w-8 place-items-center rounded-md bg-[#c97cf4] text-xs font-semibold text-[#1f1f21]">
+            OR
+          </div>
+          <div>
+            <div className="text-base font-semibold leading-5">OpenRune Central</div>
+            <div className="text-xs text-muted-foreground">Connect to the database</div>
+          </div>
+        </div>
+        <div />
+        <div className="flex items-center justify-end gap-2">
+          <span className={`lozenge ${ws ? "lozenge-success" : "lozenge-neutral"}`}>{status}</span>
+        </div>
+      </header>
+      <div className="flex flex-1 items-start justify-center overflow-y-auto p-6 md:p-10">
+        <Card className="w-full max-w-xl">
           <CardHeader>
             <CardTitle className="text-lg">Database</CardTitle>
             <CardDescription className="flex items-center gap-2">
@@ -141,6 +168,11 @@ export function App() {
             <div className="space-y-2 sm:col-span-2">
               <Label htmlFor="db-name">Database</Label>
               <Input id="db-name" value={form.database} onChange={(e) => setForm({ ...form, database: e.target.value })} />
+              <p className="text-xs text-muted-foreground">
+                Local game server uses database postgres. The port is the one in the
+                PostgreSQL: postgres@localhost:PORT/postgres log line. Standalone Central uses
+                openrune_central.
+              </p>
             </div>
             <div className="space-y-2 sm:col-span-2">
               <Label htmlFor="db-user">User</Label>
@@ -159,7 +191,7 @@ export function App() {
               <input
                 id="db-ssl"
                 type="checkbox"
-                className="h-4 w-4 rounded border border-input"
+                className="h-4 w-4 rounded border border-input bg-[hsl(var(--input-bg))]"
                 checked={form.ssl}
                 onChange={(e) => setForm({ ...form, ssl: e.target.checked })}
               />
@@ -174,17 +206,12 @@ export function App() {
             </Button>
           </CardFooter>
         </Card>
-      )}
-
-      {step === "admin" && db && <AdminShell db={db} status={status} />}
-
+      </div>
       {lastError && (
-        <Card className="mt-6 border-destructive/50 bg-destructive/10">
-          <CardHeader className="py-4">
-            <CardTitle className="text-base text-destructive">Error</CardTitle>
-            <CardDescription className="text-destructive/90 whitespace-pre-wrap font-mono text-xs">{lastError}</CardDescription>
-          </CardHeader>
-        </Card>
+        <div className="border-t border-destructive/40 bg-destructive/10 px-4 py-3">
+          <div className="text-sm font-medium text-destructive">Error</div>
+          <div className="whitespace-pre-wrap font-mono text-xs text-destructive/90">{lastError}</div>
+        </div>
       )}
     </div>
   );

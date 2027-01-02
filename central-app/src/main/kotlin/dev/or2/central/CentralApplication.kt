@@ -3,6 +3,7 @@ package dev.or2.central
 import com.zaxxer.hikari.HikariDataSource
 import dev.or2.central.account.AccountNameAuthPolicy
 import dev.or2.central.account.BadWordIndex
+import dev.or2.central.analytics.AnalyticsIngest
 import dev.or2.central.analytics.OnlineSampler
 import dev.or2.central.auth.PasswordAuthConfig
 import dev.or2.central.auth.PasswordHasher
@@ -101,7 +102,13 @@ object CentralApplication {
         val javConfigCache = koin.get<JavConfigCache>()
 
         application.routing {
-            centralHttpRoutes(worldListCache, javConfigCache)
+            centralHttpRoutes(
+                worldListCache,
+                javConfigCache,
+                koin.get<AnalyticsIngest>(),
+                koin.get<WorldRepository>(),
+                koin.get<WorldKeyVerifier>(),
+            )
         }
 
         val shutdownOnce = AtomicBoolean(false)
@@ -180,6 +187,7 @@ object CentralApplication {
             single { PunishmentService(get()) }
             single { WorldOperationRepository(get()) }
             single { OnlineSampleRepository(get()) }
+            single { AnalyticsIngest(get()) }
             single { CentralActivityLogRepository(get()) }
             single<CentralActivityLogPublisher> { DefaultCentralActivityLogPublisher(get()) }
             single { WorldKeyVerifier() }

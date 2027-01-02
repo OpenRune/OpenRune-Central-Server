@@ -1,51 +1,73 @@
 import { useState } from "react";
+import { BarChart3, Globe, Shield, Users } from "lucide-react";
 import type { BridgeDb } from "../bridge/BridgeDb";
 import { AccountsTab } from "./AccountsTab";
+import { AnalyticsTab } from "./AnalyticsTab";
 import { RealmsTab } from "./RealmsTab";
 import { WorldsTab } from "./WorldsTab";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
 
-export type AdminSectionId = "realms" | "worlds" | "accounts";
+export type AdminSectionId = "realms" | "worlds" | "accounts" | "analytics";
 
-const nav: { id: AdminSectionId; label: string }[] = [
-  { id: "realms", label: "Realms" },
-  { id: "worlds", label: "Worlds" },
-  { id: "accounts", label: "Accounts" },
+const nav: { id: AdminSectionId; label: string; icon: typeof Globe }[] = [
+  { id: "realms", label: "Realms", icon: Shield },
+  { id: "worlds", label: "Worlds", icon: Globe },
+  { id: "accounts", label: "Accounts", icon: Users },
+  { id: "analytics", label: "Analytics", icon: BarChart3 },
 ];
 
 export function AdminShell({ db, status }: { db: BridgeDb; status: string }) {
-  const [section, setSection] = useState<AdminSectionId>("worlds");
+  const [section, setSection] = useState<AdminSectionId>("analytics");
+  const current = nav.find((item) => item.id === section);
 
   return (
-    <Card className="min-h-[calc(100vh-3rem)]">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-xl">Administration</CardTitle>
-        <CardDescription>{status}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="flex flex-col gap-6 md:flex-row md:items-start">
-          <nav className="flex w-full flex-col gap-1 border-b border-border pb-4 md:w-44 md:shrink-0 md:border-b-0 md:border-r md:pb-0 md:pr-4">
-            {nav.map((item) => (
-              <Button
-                key={item.id}
-                type="button"
-                variant={section === item.id ? "secondary" : "ghost"}
-                className={cn("justify-start font-normal", section === item.id && "font-medium")}
-                onClick={() => setSection(item.id)}
-              >
-                {item.label}
-              </Button>
-            ))}
-          </nav>
-          <div className="min-w-0 flex-1">
+    <div className="flex h-full min-h-0 flex-col">
+      <header className="top-nav">
+        <div className="flex items-center gap-2">
+          <div className="grid h-8 w-8 place-items-center rounded-md bg-[#c97cf4] text-xs font-semibold text-[#1f1f21]">
+            OR
+          </div>
+          <div>
+            <div className="text-base font-semibold leading-5">OpenRune Central</div>
+            <div className="text-xs text-muted-foreground">Administration</div>
+          </div>
+        </div>
+        <div className="text-center text-sm text-muted-foreground">{current?.label}</div>
+        <div className="flex items-center justify-end gap-2">
+          <span className="lozenge lozenge-success">{status}</span>
+        </div>
+      </header>
+      <div className="flex min-h-0 flex-1">
+        <nav className="side-nav">
+          <div className="px-2 pb-3">
+            <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Workspace</div>
+          </div>
+          <div className="grid gap-1">
+            {nav.map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="side-nav-item"
+                  aria-current={section === item.id ? "page" : undefined}
+                  onClick={() => setSection(item.id)}
+                >
+                  <Icon className="h-4 w-4" />
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+          <div className="p-5 md:p-6">
             {section === "realms" && <RealmsTab db={db} />}
             {section === "worlds" && <WorldsTab db={db} />}
             {section === "accounts" && <AccountsTab db={db} />}
+            {section === "analytics" && <AnalyticsTab db={db} />}
           </div>
-        </div>
-      </CardContent>
-    </Card>
+        </main>
+      </div>
+    </div>
   );
 }
